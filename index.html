@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>スペトーク</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Archivo:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f6f3ee;
+        --surface: #ffffff;
+        --surface-2: #efe9df;
+        --ink: #23201c;
+        --ink-soft: #5d574e;
+        --ink-faint: #8a8378;
+        --line: #ddd5c7;
+        --accent: #b3372a;
+        --accent-ink: #ffffff;
+        --accent-soft: #f7e3df;
+        --gold: #c98a12;
+        --gold-soft: #faf0d7;
+        --ok: #2e7d4f;
+        --err-bg: #fbe9e6;
+        --err-ink: #93302a;
+        --shadow: 0 10px 30px rgba(60, 45, 25, 0.10);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171512;
+          --surface: #23201c;
+          --surface-2: #2c2823;
+          --ink: #f2ede4;
+          --ink-soft: #c9c1b2;
+          --ink-faint: #9a917f;
+          --line: #3d382f;
+          --accent: #e06555;
+          --accent-ink: #1c0f0c;
+          --accent-soft: #3d2420;
+          --gold: #e0aa3e;
+          --gold-soft: #3a2f18;
+          --ok: #6fce96;
+          --err-bg: #3d2420;
+          --err-ink: #f0a49c;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.6;
+      }
+      .wrap {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 20px 16px 56px;
+      }
+
+      /* ---------- 入力エリア ---------- */
+      .mic-zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 18px 0 6px;
+      }
+      .mic-btn {
+        width: 104px;
+        height: 104px;
+        border-radius: 50%;
+        border: none;
+        background: var(--accent);
+        color: var(--accent-ink);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        box-shadow: var(--shadow);
+        font-family: inherit;
+        transition: transform 0.12s ease, opacity 0.12s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mic-btn:active { transform: scale(0.96); }
+      .mic-btn svg { width: 38px; height: 38px; }
+      .mic-btn .mic-label { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
+      .mic-btn.listening {
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(179, 55, 42, 0.35), var(--shadow); }
+        50% { box-shadow: 0 0 0 18px rgba(179, 55, 42, 0), var(--shadow); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .mic-btn.listening { animation: none; outline: 3px solid var(--accent); outline-offset: 4px; }
+      }
+      .mic-btn:disabled {
+        background: var(--surface-2);
+        color: var(--ink-faint);
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+      .mic-status {
+        min-height: 1.6em;
+        font-size: 14px;
+        color: var(--ink-soft);
+        text-align: center;
+        margin: 0;
+      }
+      .mic-status.err { color: var(--err-ink); }
+
+      .input-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .input-row input {
+        flex: 1;
+        min-width: 0;
+        min-height: 52px;
+        padding: 12px 14px;
+        font-size: 17px;
+        font-family: inherit;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1.5px solid var(--line);
+        border-radius: 14px;
+      }
+      .input-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+      .translate-btn {
+        min-height: 52px;
+        padding: 0 22px;
+        border: none;
+        border-radius: 14px;
+        background: var(--ink);
+        color: var(--bg);
+        font-family: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .translate-btn:disabled { opacity: 0.45; cursor: wait; }
+      .dictation-hint {
+        font-size: 13px;
+        color: var(--ink-faint);
+        margin: 8px 2px 0;
+        display: none;
+      }
+      .dictation-hint.show { display: block; }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .chip {
+        min-height: 40px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .chip:active { background: var(--surface-2); }
+
+      /* ---------- 結果カード ---------- */
+      .result-card {
+        margin-top: 24px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 22px 20px 18px;
+      }
+      .result-card.empty {
+        box-shadow: none;
+        border-style: dashed;
+        text-align: center;
+        color: var(--ink-faint);
+        padding: 34px 20px;
+        font-size: 15px;
+      }
+      .es-text {
+        font-family: "Archivo", "Zen Kaku Gothic New", sans-serif;
+        font-size: clamp(26px, 7vw, 36px);
+        font-weight: 800;
+        line-height: 1.3;
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .kana-text {
+        font-size: clamp(16px, 4.6vw, 20px);
+        font-weight: 700;
+        color: var(--accent);
+        margin: 10px 0 0;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+      }
+      .ja-text {
+        font-size: 15px;
+        color: var(--ink-soft);
+        margin: 14px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+        overflow-wrap: anywhere;
+      }
+      .ja-text::before {
+        content: "日本語：";
+        font-weight: 700;
+        color: var(--ink-faint);
+        font-size: 13px;
+      }
+      .result-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+      }
+      .act-btn {
+        min-height: 48px;
+        padding: 8px 18px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .act-btn svg { width: 19px; height: 19px; flex: none; }
+      .act-btn.play-main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .act-btn.fav-btn { margin-left: auto; }
+      .act-btn.fav-btn.active {
+        background: var(--gold-soft);
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      .act-btn:active { transform: scale(0.97); }
+
+      .notice {
+        display: none;
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--err-bg);
+        color: var(--err-ink);
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .notice.show { display: block; }
+      .notice.ok { background: var(--gold-soft); color: var(--ink); }
+
+      /* ---------- お気に入り ---------- */
+      .fav-section { margin-top: 36px; }
+      .fav-head {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin: 0 2px 12px;
+      }
+      .fav-head h2 {
+        font-size: 19px;
+        font-weight: 900;
+        margin: 0;
+      }
+      .fav-count {
+        font-size: 13px;
+        color: var(--ink-faint);
+        font-weight: 700;
+      }
+      .fav-empty {
+        color: var(--ink-faint);
+        font-size: 14px;
+        padding: 18px 4px;
+        margin: 0;
+      }
+      .fav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+      .fav-item {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 14px 12px 16px;
+      }
+      .fav-es {
+        font-family: "Archivo", "Zen Kaku Gothic New", sans-serif;
+        font-size: 19px;
+        font-weight: 700;
+        line-height: 1.35;
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .fav-kana { font-size: 13.5px; color: var(--accent); font-weight: 700; margin: 3px 0 0; overflow-wrap: anywhere; }
+      .fav-ja { font-size: 13.5px; color: var(--ink-soft); margin: 3px 0 0; overflow-wrap: anywhere; }
+      .fav-actions { display: flex; gap: 6px; margin-top: 10px; }
+      .fav-act {
+        min-height: 40px;
+        min-width: 44px;
+        padding: 6px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .fav-act svg { width: 16px; height: 16px; }
+      .fav-act.del { margin-left: auto; color: var(--err-ink); }
+      .fav-act:active { transform: scale(0.96); }
+
+      .site-note {
+        margin: 40px 2px 0;
+        font-size: 12px;
+        color: var(--ink-faint);
+        text-align: center;
+      }
+
+      .sr-only {
+        position: absolute; width: 1px; height: 1px;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <div class="mic-zone">
+        <button class="mic-btn" id="micBtn" type="button" aria-label="マイクで日本語を話す">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/>
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/>
+            <path d="M12 18.5v3"/>
+          </svg>
+          <span class="mic-label" id="micLabel">話す</span>
+        </button>
+        <p class="mic-status" id="micStatus">マイクを押して日本語で話してね</p>
+      </div>
+
+      <form class="input-row" id="inputForm">
+        <label class="sr-only" for="jaInput">日本語の文</label>
+        <input id="jaInput" type="text" lang="ja" placeholder="日本語を入力（例：4人です）" autocomplete="off" enterkeyhint="go" />
+        <button class="translate-btn" id="translateBtn" type="submit">翻訳</button>
+      </form>
+      <p class="dictation-hint" id="dictationHint">マイクボタンが使えない時は、入力欄をタップして、キーボードのマイクマークから声で入力してね。</p>
+
+      <div class="chips" aria-label="よく使う文">
+        <button class="chip" type="button" data-phrase="4人です">4人です</button>
+        <button class="chip" type="button" data-phrase="予約しています">予約しています</button>
+        <button class="chip" type="button" data-phrase="トイレはどこですか">トイレはどこですか</button>
+        <button class="chip" type="button" data-phrase="これをください">これをください</button>
+        <button class="chip" type="button" data-phrase="いくらですか">いくらですか</button>
+        <button class="chip" type="button" data-phrase="ありがとうございます">ありがとうございます</button>
+      </div>
+
+      <div id="resultArea" aria-live="polite"></div>
+      <div class="notice" id="notice" role="status"></div>
+
+      <section class="fav-section" aria-label="お気に入り">
+        <div class="fav-head">
+          <h2>★ お気に入り</h2>
+          <span class="fav-count" id="favCount">0 / 20</span>
+        </div>
+        <div id="favArea"></div>
+      </section>
+
+      <p class="site-note">入力した文は翻訳サービスに送られます。個人情報は入れないでください。</p>
+
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var FAV_LIMIT = 20;
+        var favorites = []; // {ja, es, kana} — このページを開いている間だけ保持
+        var current = null; // 最後に翻訳した1文 {ja, es, kana}
+
+        var micBtn = document.getElementById("micBtn");
+        var micLabel = document.getElementById("micLabel");
+        var micStatus = document.getElementById("micStatus");
+        var jaInput = document.getElementById("jaInput");
+        var inputForm = document.getElementById("inputForm");
+        var translateBtn = document.getElementById("translateBtn");
+        var dictationHint = document.getElementById("dictationHint");
+        var resultArea = document.getElementById("resultArea");
+        var notice = document.getElementById("notice");
+        var favArea = document.getElementById("favArea");
+        var favCount = document.getElementById("favCount");
+
+        var ICON_SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+        var ICON_STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
+        var ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>';
+
+        function showNotice(msg, isOk) {
+          notice.textContent = msg;
+          notice.className = "notice show" + (isOk ? " ok" : "");
+        }
+        function hideNotice() {
+          notice.className = "notice";
+          notice.textContent = "";
+        }
+
+        /* ================= カタカナ変換 ================= */
+        // スペイン語は文字と音がほぼ対応するので、綴りから読みを組み立てる。
+        var VOWEL = { a: "ア", e: "エ", i: "イ", o: "オ", u: "ウ" };
+        // 子音 + 母音 の表。キーは子音、値は a,i,u,e,o 順ではなく母音キー引き。
+        var ROW = {
+          b: { a: "バ", i: "ビ", u: "ブ", e: "ベ", o: "ボ" },
+          v: { a: "バ", i: "ビ", u: "ブ", e: "ベ", o: "ボ" },
+          d: { a: "ダ", i: "ディ", u: "ドゥ", e: "デ", o: "ド" },
+          f: { a: "ファ", i: "フィ", u: "フ", e: "フェ", o: "フォ" },
+          k: { a: "カ", i: "キ", u: "ク", e: "ケ", o: "コ" },
+          l: { a: "ラ", i: "リ", u: "ル", e: "レ", o: "ロ" },
+          m: { a: "マ", i: "ミ", u: "ム", e: "メ", o: "モ" },
+          n: { a: "ナ", i: "ニ", u: "ヌ", e: "ネ", o: "ノ" },
+          p: { a: "パ", i: "ピ", u: "プ", e: "ペ", o: "ポ" },
+          r: { a: "ラ", i: "リ", u: "ル", e: "レ", o: "ロ" },
+          t: { a: "タ", i: "ティ", u: "トゥ", e: "テ", o: "ト" },
+          y: { a: "ジャ", i: "ジ", u: "ジュ", e: "ジェ", o: "ジョ" },
+          hard_c: { a: "カ", i: "キ", u: "ク", e: "ケ", o: "コ" },
+          soft_c: { a: "サ", i: "シ", u: "ス", e: "セ", o: "ソ" },
+          hard_g: { a: "ガ", i: "ギ", u: "グ", e: "ゲ", o: "ゴ" },
+          soft_g: { a: "ハ", i: "ヒ", u: "フ", e: "ヘ", o: "ホ" },
+          j: { a: "ハ", i: "ヒ", u: "フ", e: "ヘ", o: "ホ" },
+          s: { a: "サ", i: "シ", u: "ス", e: "セ", o: "ソ" },
+          z: { a: "サ", i: "シ", u: "ス", e: "セ", o: "ソ" }
+        };
+        // 母音が続かない（語末・子音の前）ときの子音単体
+        var CODA = {
+          b: "ブ", v: "ブ", d: "ド", f: "フ", k: "ク", l: "ル", m: "ン",
+          n: "ン", p: "プ", r: "ル", t: "ト", s: "ス", z: "ス",
+          c: "ク", g: "グ", j: "フ", y: "イ", x: "クス"
+        };
+        var ACCENT = { "á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u", "ü": "u" };
+
+        function isVowel(ch) { return !!ch && ch.length === 1 && "aeiou".indexOf(ch) !== -1; }
+        // 子音クラスタ（tres, gracias など）の頭の子音の形
+        var CLUSTER_HEAD = { b: "ブ", c: "ク", d: "ド", f: "フ", g: "グ", k: "ク", p: "プ", t: "ト" };
+
+        function wordToKana(rawWord) {
+          // アクセント記号を落として小文字化
+          var w = "";
+          for (var k = 0; k < rawWord.length; k++) {
+            var ch = rawWord.charAt(k).toLowerCase();
+            w += ACCENT[ch] || ch;
+          }
+          var out = "";
+          var i = 0;
+          while (i < w.length) {
+            var c = w.charAt(i);
+            var c1 = w.charAt(i + 1);
+            var c2 = w.charAt(i + 2);
+
+            if (isVowel(c)) { out += VOWEL[c]; i += 1; continue; }
+
+            // ch
+            if (c === "c" && c1 === "h") {
+              if (isVowel(c2)) {
+                out += { a: "チャ", i: "チ", u: "チュ", e: "チェ", o: "チョ" }[c2];
+                i += 3;
+              } else { out += "チ"; i += 2; }
+              continue;
+            }
+            // ll
+            if (c === "l" && c1 === "l") {
+              if (isVowel(c2)) {
+                out += { a: "ジャ", i: "ジ", u: "ジュ", e: "ジェ", o: "ジョ" }[c2];
+                i += 3;
+              } else { out += "ジャ"; i += 2; }
+              continue;
+            }
+            // ñ
+            if (c === "ñ") {
+              if (isVowel(c1)) {
+                out += { a: "ニャ", i: "ニ", u: "ニュ", e: "ニェ", o: "ニョ" }[c1];
+                i += 2;
+              } else { out += "ニ"; i += 1; }
+              continue;
+            }
+            // rr は r と同じ
+            if (c === "r" && c1 === "r") { i += 1; c1 = w.charAt(i + 1); c2 = w.charAt(i + 2); }
+            // h は無音（ch は処理済み）
+            if (c === "h") { i += 1; continue; }
+            // qu + e/i は u が無音
+            if (c === "q") {
+              if (c1 === "u" && (c2 === "e" || c2 === "i")) {
+                out += c2 === "e" ? "ケ" : "キ"; i += 3;
+              } else if (isVowel(c1)) { out += "ク" + VOWEL[c1]; i += 2; }
+              else { out += "ク"; i += 1; }
+              continue;
+            }
+            // gu + e/i は u が無音、güe/güi は別（ü は u に正規化済みなので gua 系として処理）
+            if (c === "g" && c1 === "u" && (c2 === "e" || c2 === "i") && rawWord.toLowerCase().indexOf("ü") === -1) {
+              out += c2 === "e" ? "ゲ" : "ギ"; i += 3; continue;
+            }
+
+            // 子音クラスタ: 子音 + r/l + 母音 （tres, gracias など）
+            if ((c1 === "r" || c1 === "l") && isVowel(c2) && CLUSTER_HEAD[c]) {
+              out += CLUSTER_HEAD[c] + ROW[c1][c2];
+              i += 3;
+              continue;
+            }
+
+            // 通常の子音
+            var rowKey = null;
+            if (c === "c") rowKey = (c1 === "e" || c1 === "i") ? "soft_c" : "hard_c";
+            else if (c === "g") rowKey = (c1 === "e" || c1 === "i") ? "soft_g" : "hard_g";
+            else if (c === "j") rowKey = "j";
+            else if (ROW[c]) rowKey = c;
+
+            if (rowKey) {
+              if (isVowel(c1)) { out += ROW[rowKey][c1]; i += 2; }
+              else { out += CODA[c] || ""; i += 1; }
+              continue;
+            }
+            if (c === "x") {
+              if (isVowel(c1)) { out += "クス" + ""; i += 1; out = out; /* x+母音は次の母音を通常処理 */ }
+              else { out += "クス"; i += 1; }
+              continue;
+            }
+            if (c === "w") {
+              if (isVowel(c1)) { out += { a: "ワ", i: "ウィ", u: "ウ", e: "ウェ", o: "ウォ" }[c1]; i += 2; }
+              else { out += "ワ"; i += 1; }
+              continue;
+            }
+            // 未知の文字は飛ばす
+            i += 1;
+          }
+          return out;
+        }
+
+        function spanishToKatakana(text) {
+          // 単語と区切り（空白・句読点）に分解して、単語だけ変換する
+          var parts = text.split(/(\s+|[¿?¡!.,;:()"«»—-]+)/);
+          var out = "";
+          for (var i = 0; i < parts.length; i++) {
+            var p = parts[i];
+            if (!p) continue;
+            if (/^\s+$/.test(p)) { out += " "; continue; }
+            if (/^[¿?¡!.,;:()"«»—-]+$/.test(p)) { continue; } // 句読点はカタカナに含めない
+            out += wordToKana(p);
+          }
+          return out.replace(/\s+/g, " ").trim();
+        }
+
+        /* ================= 読み上げ ================= */
+        function pickSpanishVoice() {
+          try {
+            var voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+            for (var i = 0; i < voices.length; i++) {
+              if (/^es/i.test(voices[i].lang)) return voices[i];
+            }
+          } catch (e) {}
+          return null;
+        }
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.onvoiceschanged = function () {};
+        }
+        function speak(text, slow) {
+          if (!("speechSynthesis" in window)) {
+            showNotice("このブラウザは読み上げに対応していないみたい。");
+            return;
+          }
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(text);
+          u.lang = "es-ES";
+          var v = pickSpanishVoice();
+          if (v) u.voice = v;
+          u.rate = slow ? 0.55 : 1.0;
+          window.speechSynthesis.speak(u);
+        }
+
+        /* ================= 翻訳 ================= */
+        // よく使う文だけ、APIが両方とも落ちている時用の内蔵訳（最後の保険）
+        var BUILTIN = {
+          "4人です": "Somos cuatro.",
+          "予約しています": "Tengo una reserva.",
+          "トイレはどこですか": "¿Dónde está el baño?",
+          "これをください": "Esto, por favor.",
+          "いくらですか": "¿Cuánto cuesta?",
+          "ありがとうございます": "Muchas gracias."
+        };
+
+        function tryGoogle(jaText) {
+          var g = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=es&dt=t&q=" +
+            encodeURIComponent(jaText);
+          return fetch(g)
+            .then(function (r) {
+              if (!r.ok) throw new Error("http " + r.status);
+              return r.json(); // ブロック時はHTMLが返り、ここで例外になる
+            })
+            .then(function (data) {
+              var out = "";
+              if (data && data[0]) {
+                for (var i = 0; i < data[0].length; i++) {
+                  if (data[0][i][0]) out += data[0][i][0];
+                }
+              }
+              out = out.trim();
+              if (!out) throw new Error("empty");
+              return out;
+            });
+        }
+
+        function tryMyMemory(jaText) {
+          var url = "https://api.mymemory.translated.net/get?q=" +
+            encodeURIComponent(jaText) + "&langpair=ja|es";
+          return fetch(url)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              var t = data && data.responseData && data.responseData.translatedText;
+              // 無料枠切れの時は警告文が訳文として返ってくるので、必ず弾く
+              if (!t || String(data.responseStatus) !== "200" ||
+                  /MYMEMORY WARNING|QUOTA|INVALID/i.test(t)) {
+                throw new Error("mymemory unavailable");
+              }
+              return t.trim();
+            });
+        }
+
+        function translateJaToEs(jaText) {
+          return tryGoogle(jaText)
+            .catch(function () { return tryMyMemory(jaText); })
+            .catch(function () {
+              if (BUILTIN[jaText]) return BUILTIN[jaText];
+              throw new Error("all translators failed");
+            });
+        }
+
+        /* ================= 結果表示（最後の1文だけ） ================= */
+        function isFavorited(item) {
+          for (var i = 0; i < favorites.length; i++) {
+            if (favorites[i].es === item.es && favorites[i].ja === item.ja) return i;
+          }
+          return -1;
+        }
+
+        function renderResult() {
+          resultArea.innerHTML = "";
+          if (!current) {
+            var empty = document.createElement("div");
+            empty.className = "result-card empty";
+            empty.textContent = "翻訳すると、ここにスペイン語が大きく出るよ";
+            resultArea.appendChild(empty);
+            return;
+          }
+          var card = document.createElement("div");
+          card.className = "result-card";
+
+          var es = document.createElement("p");
+          es.className = "es-text";
+          es.lang = "es";
+          es.textContent = current.es;
+          card.appendChild(es);
+
+          var kana = document.createElement("p");
+          kana.className = "kana-text";
+          kana.textContent = current.kana;
+          card.appendChild(kana);
+
+          var ja = document.createElement("p");
+          ja.className = "ja-text";
+          ja.textContent = current.ja;
+          card.appendChild(ja);
+
+          var actions = document.createElement("div");
+          actions.className = "result-actions";
+
+          var playBtn = document.createElement("button");
+          playBtn.type = "button";
+          playBtn.className = "act-btn play-main";
+          playBtn.innerHTML = ICON_SPEAKER + "<span>聞く</span>";
+          playBtn.addEventListener("click", function () { speak(current.es, false); });
+          actions.appendChild(playBtn);
+
+          var slowBtn = document.createElement("button");
+          slowBtn.type = "button";
+          slowBtn.className = "act-btn";
+          slowBtn.innerHTML = ICON_SPEAKER + "<span>ゆっくり</span>";
+          slowBtn.addEventListener("click", function () { speak(current.es, true); });
+          actions.appendChild(slowBtn);
+
+          var favBtn = document.createElement("button");
+          favBtn.type = "button";
+          var favIdx = isFavorited(current);
+          favBtn.className = "act-btn fav-btn" + (favIdx >= 0 ? " active" : "");
+          favBtn.setAttribute("aria-pressed", favIdx >= 0 ? "true" : "false");
+          favBtn.setAttribute("aria-label", favIdx >= 0 ? "お気に入りから外す" : "お気に入りに保存");
+          favBtn.innerHTML = ICON_STAR + "<span>" + (favIdx >= 0 ? "保存済み" : "お気に入り") + "</span>";
+          favBtn.addEventListener("click", toggleFavoriteCurrent);
+          actions.appendChild(favBtn);
+
+          card.appendChild(actions);
+          resultArea.appendChild(card);
+        }
+
+        /* ================= お気に入り ================= */
+        function toggleFavoriteCurrent() {
+          if (!current) return;
+          hideNotice();
+          var idx = isFavorited(current);
+          if (idx >= 0) {
+            favorites.splice(idx, 1);
+            renderFavorites();
+            renderResult();
+            showNotice("お気に入りから外したよ。", true);
+            return;
+          }
+          if (favorites.length >= FAV_LIMIT) {
+            showNotice("お気に入りがいっぱい（20文）だよ。1つ消してから保存してね。");
+            return;
+          }
+          favorites.push({ ja: current.ja, es: current.es, kana: current.kana });
+          renderFavorites();
+          renderResult();
+          showNotice("お気に入りに保存したよ。", true);
+        }
+
+        function renderFavorites() {
+          favCount.textContent = favorites.length + " / " + FAV_LIMIT;
+          favArea.innerHTML = "";
+          if (favorites.length === 0) {
+            var p = document.createElement("p");
+            p.className = "fav-empty";
+            p.textContent = "まだないよ。翻訳した文の★ボタンで保存できるよ。";
+            favArea.appendChild(p);
+            return;
+          }
+          var ul = document.createElement("ul");
+          ul.className = "fav-list";
+          favorites.forEach(function (item, idx) {
+            var li = document.createElement("li");
+            li.className = "fav-item";
+
+            var es = document.createElement("p");
+            es.className = "fav-es";
+            es.lang = "es";
+            es.textContent = item.es;
+            li.appendChild(es);
+
+            var kana = document.createElement("p");
+            kana.className = "fav-kana";
+            kana.textContent = item.kana;
+            li.appendChild(kana);
+
+            var ja = document.createElement("p");
+            ja.className = "fav-ja";
+            ja.textContent = item.ja;
+            li.appendChild(ja);
+
+            var acts = document.createElement("div");
+            acts.className = "fav-actions";
+
+            var play = document.createElement("button");
+            play.type = "button";
+            play.className = "fav-act";
+            play.innerHTML = ICON_SPEAKER + "<span>聞く</span>";
+            play.setAttribute("aria-label", "「" + item.es + "」を再生");
+            play.addEventListener("click", function () { speak(item.es, false); });
+            acts.appendChild(play);
+
+            var slow = document.createElement("button");
+            slow.type = "button";
+            slow.className = "fav-act";
+            slow.innerHTML = ICON_SPEAKER + "<span>ゆっくり</span>";
+            slow.setAttribute("aria-label", "「" + item.es + "」をゆっくり再生");
+            slow.addEventListener("click", function () { speak(item.es, true); });
+            acts.appendChild(slow);
+
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "fav-act del";
+            del.innerHTML = ICON_TRASH + "<span>削除</span>";
+            del.setAttribute("aria-label", "「" + item.ja + "」をお気に入りから削除");
+            del.addEventListener("click", function () {
+              favorites.splice(idx, 1);
+              hideNotice();
+              renderFavorites();
+              renderResult();
+            });
+            acts.appendChild(del);
+
+            li.appendChild(acts);
+            ul.appendChild(li);
+          });
+          favArea.appendChild(ul);
+        }
+
+        /* ================= 翻訳実行 ================= */
+        var translating = false;
+        function doTranslate(jaText) {
+          jaText = (jaText || "").trim();
+          if (!jaText || translating) return;
+          translating = true;
+          hideNotice();
+          translateBtn.disabled = true;
+          translateBtn.textContent = "翻訳中…";
+          micStatus.classList.remove("err");
+          micStatus.textContent = "翻訳してるよ…";
+          translateJaToEs(jaText)
+            .then(function (esText) {
+              current = { ja: jaText, es: esText, kana: spanishToKatakana(esText) };
+              renderResult();
+              micStatus.textContent = "マイクを押して日本語で話してね";
+              speak(esText, false);
+            })
+            .catch(function () {
+              micStatus.classList.add("err");
+              micStatus.textContent = "うまくいかなかったよ";
+              showNotice("翻訳できなかったよ。ネット接続を確認して、もう一度試してみて。");
+            })
+            .then(function () {
+              translating = false;
+              translateBtn.disabled = false;
+              translateBtn.textContent = "翻訳";
+            });
+        }
+
+        inputForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          doTranslate(jaInput.value);
+        });
+
+        var chips = document.querySelectorAll(".chip");
+        for (var ci = 0; ci < chips.length; ci++) {
+          chips[ci].addEventListener("click", function () {
+            var phrase = this.getAttribute("data-phrase");
+            jaInput.value = phrase;
+            doTranslate(phrase);
+          });
+        }
+
+        /* ================= 音声認識 ================= */
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        var recognition = null;
+        var listening = false;
+        var micReady = false;   // getUserMedia でマイク許可が取れたら true
+        var recogError = false; // 直前の試行がエラーで終わったか（onend で表示を消さないため）
+
+        function setMicError(msg) {
+          micStatus.classList.add("err");
+          micStatus.textContent = msg;
+        }
+
+        // 音声認識は使い回さず、毎回新しいインスタンスで始める
+        // （iOS ではエラー後に同じインスタンスを使い回すと固まりやすい）
+        function makeRecognition() {
+          var rec = new SR();
+          rec.lang = "ja-JP";
+          rec.interimResults = true;
+          rec.maxAlternatives = 1;
+
+          rec.onresult = function (event) {
+            var interim = "";
+            var finalText = "";
+            for (var i = event.resultIndex; i < event.results.length; i++) {
+              var res = event.results[i];
+              if (res.isFinal) finalText += res[0].transcript;
+              else interim += res[0].transcript;
+            }
+            if (interim) jaInput.value = interim;
+            if (finalText) {
+              jaInput.value = finalText;
+              doTranslate(finalText);
+            }
+          };
+          rec.onend = function () {
+            listening = false;
+            micBtn.classList.remove("listening");
+            micLabel.textContent = "話す";
+            if (!translating && !recogError) {
+              micStatus.classList.remove("err");
+              micStatus.textContent = "マイクを押して日本語で話してね";
+            }
+          };
+          rec.onerror = function (event) {
+            listening = false;
+            recogError = true;
+            micBtn.classList.remove("listening");
+            micLabel.textContent = "話す";
+            if (event.error === "not-allowed") {
+              setMicError("マイクの使用が許可されていないよ");
+              showNotice("マイクの許可が必要だよ。iPhoneの「設定 → プライバシーとセキュリティ → マイク」で、使っているブラウザ（Safari／Chrome）がオンか確認してね。Safariの場合は、アドレスバーの「ぁあ」→「Webサイトの設定」→マイク→「許可」も見てみて。設定を変えたら、ページを開き直してもう一度マイクを押してね。");
+              dictationHint.classList.add("show");
+            } else if (event.error === "service-not-allowed") {
+              // マイク許可とは別に、iPhone側の「音声認識」の許可が要るケース
+              setMicError("音声認識が使えない状態だよ");
+              showNotice("マイクとは別に、iPhone側の「音声認識」の許可がいるみたい。設定 → プライバシーとセキュリティ → 音声認識 で、使っているブラウザをオンにしてみて。あわせて「設定 → 一般 → キーボード → 音声入力を有効化」がオンかも確認してね。それでもダメな時は、下の入力欄＋キーボードのマイクで話せるよ。");
+              dictationHint.classList.add("show");
+            } else if (event.error === "no-speech") {
+              setMicError("声が聞き取れなかったよ。もう一度どうぞ");
+            } else if (event.error === "network") {
+              setMicError("ネット接続を確認してね");
+            } else if (event.error === "aborted") {
+              recogError = false;
+              micStatus.classList.remove("err");
+              micStatus.textContent = "マイクを押して日本語で話してね";
+            } else {
+              setMicError("音声認識でエラーが出たよ（" + event.error + "）");
+            }
+          };
+          return rec;
+        }
+
+        function startRecognition() {
+          hideNotice();
+          recogError = false;
+          micStatus.classList.remove("err");
+          try {
+            recognition = makeRecognition();
+            recognition.start();
+            listening = true;
+            micBtn.classList.add("listening");
+            micLabel.textContent = "聞き取り中";
+            micStatus.textContent = "聞いてるよ…日本語で話してね";
+          } catch (e) {
+            recogError = true;
+            setMicError("マイクを始められなかったよ。もう一度押してみて");
+          }
+        }
+
+        // iOS の Safari／Chrome では、音声認識をいきなり始めると
+        // OS設定で許可していても not-allowed になることがある。
+        // 先に getUserMedia でマイク許可を取ってから音声認識を始める。
+        function requestMicThenStart() {
+          if (micReady || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+            startRecognition();
+            return;
+          }
+          micStatus.classList.remove("err");
+          micStatus.textContent = "マイクの許可を確認してるよ…";
+          navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(function (stream) {
+              // 許可が取れたらマイクはすぐ止める（聞き取りは音声認識がやる）
+              var tracks = stream.getTracks();
+              for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+              micReady = true;
+              startRecognition();
+            })
+            .catch(function (err) {
+              if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) {
+                recogError = true;
+                setMicError("マイクの使用が許可されていないよ");
+                showNotice("マイクの許可が必要だよ。iPhoneの「設定 → プライバシーとセキュリティ → マイク」で、使っているブラウザ（Safari／Chrome）をオンにしてね。Safariの場合は、アドレスバーの「ぁあ」→「Webサイトの設定」→マイク→「許可」も確認してみて。設定を変えたら、ページを開き直してもう一度マイクを押してね。");
+                dictationHint.classList.add("show");
+              } else if (err && err.name === "NotFoundError") {
+                recogError = true;
+                setMicError("マイクが見つからなかったよ");
+              } else {
+                // 許可以外の理由で取れなかったら、音声認識を直接試す
+                startRecognition();
+              }
+            });
+        }
+
+        if (!SR) {
+          micBtn.disabled = true;
+          micLabel.textContent = "使えない";
+          micStatus.textContent = "このブラウザでは音声認識が使えないよ";
+          dictationHint.classList.add("show");
+        } else {
+          micBtn.addEventListener("click", function () {
+            if (listening) {
+              if (recognition) recognition.stop();
+              return;
+            }
+            requestMicThenStart();
+          });
+        }
+
+        renderResult();
+        renderFavorites();
+      })();
+    </script>
+  </body>
+</html>
